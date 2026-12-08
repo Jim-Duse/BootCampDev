@@ -69,4 +69,930 @@ CSS#
   position: relative;
   z-index: 1;
 }
+----------------------------------------------------------------------------------------index.html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Knowledge Base</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
 
+<header class="header">
+  <div class="header-content">
+    <div class="header-text">
+      <h1 id="title">Knowledge Base</h1>
+      <p id="subtitle">Quick answers, searchable.</p>
+    </div>
+    <div class="header-actions">
+      <button id="themeToggle" class="icon-btn" title="Toggle Theme">🌙</button>
+      <button id="helpBtn" class="icon-btn" title="Keyboard Shortcuts">?</button>
+    </div>
+  </div>
+</header>
+
+<main class="layout">
+  <!-- Main Content Area -->
+  <section class="main-content">
+    <div class="searchbox">
+      <label for="search" class="sr-only">Search</label>
+      <input id="search" type="search" placeholder="Search knowledge base..." autocomplete="off">
+      <kbd title="Press / to search">/</kbd>
+    </div>
+    
+    <div id="count" class="count" aria-live="polite"></div>
+    <div id="list" class="list" role="region" aria-label="Search results"></div>
+  </section>
+  
+  <!-- Right Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-section">
+      <h2>Filters</h2>
+      <button id="favFilter" class="filter-btn">
+        <span class="star-icon">★</span> Favorites Only
+      </button>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="section-header">
+        <h2>Tags</h2>
+        <button id="clearTags" class="clear-btn" style="display:none;">Clear</button>
+      </div>
+      <div id="tags" class="tags" role="group" aria-label="Filter by tag"></div>
+    </div>
+  </aside>
+</main>
+
+<!-- Lightbox for Images -->
+<dialog id="lightbox">
+  <img src="" alt="">
+</dialog>
+
+<!-- Shortcuts Modal -->
+<dialog id="shortcutsModal">
+  <div class="modal-content">
+    <h2>Keyboard Shortcuts</h2>
+    <ul>
+      <li><kbd>/</kbd> Focus search</li>
+      <li><kbd>Esc</kbd> Clear search / Close modals</li>
+      <li><kbd>?</kbd> Show this help</li>
+    </ul>
+    <button id="closeModal" class="btn-primary">Got it</button>
+  </div>
+</dialog>
+
+<script src="app.js"></script>
+</body>
+</html>
+-------------------------------------------------------------------style.css
+:root {
+    --bg: #1d201e;
+    --surface: #262a27;
+    --header-bg: #008545;
+    --header-text: #fed203;
+    --line: #363c38;
+    --text: #dfe8e1;
+    --muted: #93a197;
+    --accent: #6fbf86;
+    --accent-ink: #14261a;
+    --mark: rgba(111, 191, 134, .3);
+    --shadow: rgba(0, 0, 0, 0.3);
+    color-scheme: dark;
+}
+
+/* Light Mode Variables */
+body.light-mode {
+    --bg: #f8faf9;
+    --surface: #ffffff;
+    --header-bg: #008545;
+    --header-text: #ffffff;
+    --line: #e2e8e4;
+    --text: #1f2b23;
+    --muted: #5d6e63;
+    --accent: #2b6039;
+    --accent-ink: #ffffff;
+    --mark: rgba(43, 96, 57, .15);
+    --shadow: rgba(0, 0, 0, 0.08);
+    color-scheme: light;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif;
+    transition: background 0.3s, color 0.3s;
+}
+
+/* Header */
+.header {
+    background: var(--header-bg);
+    color: var(--header-text);
+    padding: 20px;
+    box-shadow: 0 2px 8px var(--shadow);
+}
+
+.header-content {
+    max-width: 1100px;
+    margin: 0 auto;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.header-text h1 {
+    margin: 0;
+    font-size: 1.8rem;
+    letter-spacing: -.02em;
+}
+
+.header-text p {
+    margin: 4px 0 0;
+    opacity: 0.9;
+    font-size: 0.95rem;
+}
+
+.header-actions {
+    display: flex;
+    gap: 10px;
+}
+
+.icon-btn {
+    background: rgba(255, 255, 255, 0.2);
+    border: none;
+    color: inherit;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    font-size: 1.1rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.2s;
+}
+
+.icon-btn:hover {
+    background: rgba(255, 255, 255, 0.3);
+}
+
+/* Layout */
+.layout {
+    display: grid;
+    grid-template-columns: 1fr 260px;
+    gap: 40px;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 40px 20px 80px;
+}
+
+/* Sidebar */
+.sidebar {
+    position: sticky;
+    top: 24px;
+    height: fit-content;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+.sidebar-section h2 {
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--muted);
+    margin: 0 0 12px;
+}
+
+.section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.clear-btn {
+    font-size: 0.75rem;
+    color: var(--accent);
+    background: none;
+    border: none;
+    cursor: pointer;
+}
+
+.clear-btn:hover {
+    text-decoration: underline;
+}
+
+.filter-btn {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    color: var(--text);
+    cursor: pointer;
+    font: inherit;
+    transition: all 0.2s;
+}
+
+.filter-btn:hover {
+    border-color: var(--muted);
+}
+
+.filter-btn.active {
+    background: var(--accent);
+    color: var(--accent-ink);
+    border-color: var(--accent);
+    font-weight: 600;
+}
+
+.star-icon {
+    color: #f59e0b;
+    font-size: 1.1rem;
+}
+
+.filter-btn.active .star-icon {
+    color: var(--accent-ink);
+}
+
+.tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.tag {
+    font: inherit;
+    font-size: 0.85rem;
+    padding: 5px 5px 5px 5px;
+    cursor: pointer;
+    color: var(--muted);
+    background: transparent;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    text-align: left;
+    transition: all 0.2s;
+    display: flex;
+    justify-content: space-between;
+}
+
+.tag:hover {
+    color: var(--text);
+    border-color: var(--muted);
+    background: var(--surface);
+}
+
+.tag[aria-pressed="true"] {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-ink);
+}
+
+.tag-count {
+    font-size: 0.75rem;
+    font-weight: bold;
+    margin-left: 8px;
+    margin-top: 2px;
+}
+
+/* Search */
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+}
+
+.searchbox {
+    position: relative;
+    margin-bottom: 20px;
+}
+
+#search {
+    width: 100%;
+    padding: 14px 44px 14px 16px;
+    font: inherit;
+    color: var(--text);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+}
+
+#search:focus {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+}
+
+kbd {
+    position: absolute;
+    right: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    font: 12px ui-monospace, monospace;
+    color: var(--muted);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 1px 7px;
+    pointer-events: none;
+}
+
+.searchbox:focus-within kbd {
+    display: none;
+}
+
+/* Results */
+.count {
+    margin: 0 0 16px;
+    font-size: 0.85rem;
+    color: var(--muted);
+}
+
+.list {
+    display: grid;
+    gap: 12px;
+}
+
+.entry {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    transition: box-shadow 0.2s;
+}
+
+.entry:hover {
+    box-shadow: 0 4px 12px var(--shadow);
+}
+
+.head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    padding: 16px 18px;
+    font: inherit;
+    font-weight: 600;
+    text-align: left;
+    color: inherit;
+    background: none;
+    border: 0;
+    cursor: pointer;
+    border-radius: 10px;
+}
+
+.head:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+}
+
+.chev {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border: solid var(--muted);
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+    transition: transform .2s;
+}
+
+.head[aria-expanded="true"] .chev {
+    transform: rotate(-135deg);
+}
+
+.panel {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows .25s ease;
+}
+
+.entry.open .panel {
+    grid-template-rows: 1fr;
+}
+
+.panel>div {
+    overflow: hidden;
+}
+
+.body {
+    padding: 0 18px 18px;
+}
+
+.body p {
+    margin: 0 0 14px;
+    max-width: 65ch;
+    line-height: 1.6;
+}
+
+.meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.8rem;
+    color: var(--muted);
+}
+
+.meta .tag {
+    padding: 2px 10px;
+    font-size: 0.75rem;
+    cursor: default;
+    margin-bottom: 0;
+}
+
+.meta .spacer {
+    flex: 1;
+}
+
+.copy,
+.fav-btn {
+    font: inherit;
+    font-size: 0.8rem;
+    color: var(--accent);
+    background: none;
+    border: 0;
+    cursor: pointer;
+    padding: 4px 8px;
+    border-radius: 4px;
+}
+
+.copy:hover,
+.fav-btn:hover {
+    background: var(--mark);
+}
+
+.fav-btn.active {
+    color: #f59e0b;
+}
+
+.images {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 4px 0 14px;
+}
+
+.images img {
+    width: 150px;
+    height: 110px;
+    object-fit: cover;
+    border-radius: 6px;
+    cursor: zoom-in;
+    border: 1px solid var(--line);
+    transition: transform 0.2s;
+}
+
+.images img:hover {
+    transform: scale(1.03);
+}
+
+mark {
+    background: var(--mark);
+    color: inherit;
+    border-radius: 3px;
+    padding: 0 2px;
+}
+
+.empty {
+    padding: 40px 0;
+    text-align: center;
+    color: var(--muted);
+}
+
+/* Dialogs */
+dialog {
+    padding: 0;
+    border: 0;
+    background: none;
+    max-width: 92vw;
+    max-height: 92vh;
+}
+
+dialog::backdrop {
+    background: rgba(0, 0, 0, .8);
+}
+
+dialog img {
+    display: block;
+    max-width: 92vw;
+    max-height: 88vh;
+    border-radius: 8px;
+    cursor: zoom-out;
+}
+
+.modal-content {
+    background: var(--surface);
+    color: var(--text);
+    padding: 24px;
+    border-radius: 12px;
+    max-width: 400px;
+    border: 1px solid var(--line);
+}
+
+.modal-content h2 {
+    margin-top: 0;
+}
+
+.modal-content ul {
+    list-style: none;
+    padding: 0;
+    margin: 16px 0;
+}
+
+.modal-content li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 8px;
+}
+
+.btn-primary {
+    background: var(--accent);
+    color: var(--accent-ink);
+    border: none;
+    padding: 8px 16px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: 600;
+}
+
+/* Responsive */
+@media (max-width: 800px) {
+    .layout {
+        grid-template-columns: 1fr;
+    }
+
+    .sidebar {
+        position: static;
+        order: -1;
+    }
+
+    .tags {
+        flex-direction: row;
+        flex-wrap: wrap;
+    }
+
+    .tag {
+        flex: none;
+    }
+}
+
+/* Print Styles */
+@media print {
+    body {
+        background: white;
+        color: black;
+    }
+
+    .header,
+    .sidebar,
+    .searchbox,
+    .copy,
+    .fav-btn,
+    .header-actions {
+        display: none !important;
+    }
+
+    .layout {
+        display: block;
+        max-width: 100%;
+        padding: 0;
+    }
+
+    .entry {
+        border: 1px solid #ccc;
+        break-inside: avoid;
+        margin-bottom: 10px;
+    }
+
+    .panel {
+        grid-template-rows: 1fr !important;
+    }
+
+    .chev {
+        display: none;
+    }
+}
+-------------------------------------------------------------------app.js
+(() => {
+const $ = id => document.getElementById(id);
+const els = {
+  title: $('title'), sub: $('subtitle'), search: $('search'), tags: $('tags'),
+  count: $('count'), list: $('list'), box: $('lightbox'),
+  themeToggle: $('themeToggle'), favFilter: $('favFilter'),
+  clearTags: $('clearTags'), helpBtn: $('helpBtn'), shortcutsModal: $('shortcutsModal'),
+  closeModal: $('closeModal')
+};
+
+let items = [];
+let tagCounts = {};
+const state = { query: '', tag: '', favoritesOnly: false, open: new Set() };
+
+/* Trim stray spaces in JSON keys. Arrays must be handled first. */
+function cleanData(obj) {
+  if (Array.isArray(obj)) return obj.map(cleanData);
+  if (!obj || typeof obj !== 'object') return obj;
+  const out = {};
+  for (const key in obj) out[key.trim()] = cleanData(obj[key]);
+  return out;
+}
+
+/* Safe localStorage (can be blocked in some browsers or policies) */
+const store = {
+  get(k, fallback) { try { return JSON.parse(localStorage.getItem(k)) ?? fallback; } catch { return fallback; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+};
+
+/* ---------- load ---------- */
+fetch('data.json')
+  .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+  .then(data => {
+    data = cleanData(data);
+
+    els.title.textContent = data.title || 'Knowledge Base';
+    els.sub.textContent = data.subtitle || '';
+    document.title = els.title.textContent;
+
+    items = (data.items || []).map((it, i) => ({
+      ...it, id: i, tags: it.tags || [], images: it.images || [],
+      hay: [it.question, it.answer, ...(it.tags || [])].join(' ').toLowerCase()
+    }));
+
+    tagCounts = {};
+    items.forEach(it => it.tags.forEach(t => { tagCounts[t] = (tagCounts[t] || 0) + 1; }));
+
+    loadTheme();
+    loadFavorites();
+    readHash();
+    els.search.value = state.query;
+
+    renderTags();
+    render();
+  })
+  .catch(err => {
+    console.error('Knowledge base failed to start:', err);
+    els.title.textContent = 'Could not load data.json';
+    els.sub.textContent = 'Serve this folder over http (e.g., python -m http.server). Press F12 and open the Console for details.';
+  });
+
+/* ---------- favorites & theme ---------- */
+function loadFavorites() {
+  const saved = store.get('kb_favorites', []);
+  items.forEach(it => { it.isFav = saved.includes(it.id); });
+}
+function toggleFav(id) {
+  const item = items.find(i => i.id === id);
+  item.isFav = !item.isFav;
+  store.set('kb_favorites', items.filter(i => i.isFav).map(i => i.id));
+  render();
+}
+
+function setThemeIcon() {
+  els.themeToggle.textContent = document.body.classList.contains('light-mode') ? '☀️' : '🌙';
+}
+function loadTheme() {
+  if (store.get('kb_theme', 'dark') === 'light') document.body.classList.add('light-mode');
+  setThemeIcon();
+}
+els.themeToggle.addEventListener('click', () => {
+  const isLight = document.body.classList.toggle('light-mode');
+  store.set('kb_theme', isLight ? 'light' : 'dark');
+  setThemeIcon();
+});
+
+/* ---------- search ---------- */
+const terms = () => state.query.toLowerCase().split(/\s+/).filter(Boolean);
+
+function results() {
+  const t = terms();
+  return items
+    .filter(it =>
+      (!state.tag || it.tags.includes(state.tag)) &&
+      (!state.favoritesOnly || it.isFav) &&
+      t.every(w => it.hay.includes(w)))
+    .map(it => {
+      const q = it.question.toLowerCase();
+      const score = t.reduce((s, w) => s + (q.includes(w) ? 3 : 0) + (it.tags.some(g => g.includes(w)) ? 2 : 0) + 1, 0);
+      return { it, score };
+    })
+    .sort((a, b) => b.score - a.score || a.it.id - b.it.id)
+    .map(r => r.it);
+}
+
+/* Builds text nodes and <mark> elements; never parses HTML */
+function highlight(el, text) {
+  const t = terms();
+  if (!t.length) { el.textContent = text; return; }
+  const re = new RegExp('(' + t.map(w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')', 'gi');
+  text.split(re).forEach((part, i) => {
+    if (i % 2) { const m = document.createElement('mark'); m.textContent = part; el.append(m); }
+    else if (part) el.append(part);
+  });
+}
+
+/* ---------- render ---------- */
+function setTag(tag) { state.tag = tag; renderTags(); render(); writeHash(); }
+
+function renderTags() {
+  els.tags.replaceChildren();
+  els.clearTags.style.display = state.tag ? 'block' : 'none';
+  els.clearTags.onclick = () => setTag('');
+
+  const allBtn = document.createElement('button');
+  allBtn.className = 'tag';
+  allBtn.textContent = 'All Tags';
+  allBtn.setAttribute('aria-pressed', String(!state.tag));
+  allBtn.onclick = () => setTag('');
+  els.tags.append(allBtn);
+
+  Object.keys(tagCounts).sort().forEach(tag => {
+    const b = document.createElement('button');
+    b.className = 'tag';
+    b.setAttribute('aria-pressed', String(state.tag === tag));
+    const name = document.createElement('span'); name.textContent = tag;
+    const count = document.createElement('span'); count.className = 'tag-count'; count.textContent = tagCounts[tag];
+    b.append(name, count);
+    b.onclick = () => setTag(tag);
+    els.tags.append(b);
+  });
+
+  els.favFilter.classList.toggle('active', state.favoritesOnly);
+  els.favFilter.setAttribute('aria-pressed', String(state.favoritesOnly));
+  els.favFilter.onclick = () => { state.favoritesOnly = !state.favoritesOnly; renderTags(); render(); };
+}
+
+function render() {
+  const found = results();
+  els.count.textContent = found.length === items.length
+    ? `${items.length} entries`
+    : `${found.length} of ${items.length} entries`;
+  els.list.replaceChildren();
+
+  if (!found.length) {
+    const p = document.createElement('p');
+    p.className = 'empty';
+    p.textContent = 'No entries match. Try fewer words or clear filters.';
+    els.list.append(p);
+    return;
+  }
+  found.forEach(it => els.list.append(entry(it)));
+}
+
+function entry(it) {
+  const open = terms().length > 0 || state.open.has(it.id);
+  const art = document.createElement('article');
+  art.className = 'entry' + (open ? ' open' : '');
+
+  const head = document.createElement('button');
+  head.className = 'head';
+  head.setAttribute('aria-expanded', String(open));
+  const q = document.createElement('span'); highlight(q, it.question);
+  const chev = document.createElement('span'); chev.className = 'chev';
+  head.append(q, chev);
+
+  const panel = document.createElement('div'); panel.className = 'panel';
+  const inner = document.createElement('div');
+  const body = document.createElement('div'); body.className = 'body';
+  const p = document.createElement('p'); highlight(p, it.answer);
+  body.append(p);
+
+  if (it.images.length) {
+    const wrap = document.createElement('div'); wrap.className = 'images';
+    it.images.forEach(im => {
+      const img = document.createElement('img');
+      img.src = im.src; img.alt = im.alt || ''; img.loading = 'lazy';
+      img.onclick = () => {
+        const big = els.box.querySelector('img');
+        big.src = im.src; big.alt = img.alt;
+        els.box.showModal();
+      };
+      wrap.append(img);
+    });
+    body.append(wrap);
+  }
+
+  const meta = document.createElement('div'); meta.className = 'meta';
+  it.tags.forEach(t => { const s = document.createElement('span'); s.className = 'tag'; s.textContent = t; meta.append(s); });
+  if (it.updated) { const u = document.createElement('span'); u.textContent = 'Updated ' + it.updated; meta.append(u); }
+
+  const sp = document.createElement('span'); sp.className = 'spacer';
+
+  const copy = document.createElement('button'); copy.className = 'copy'; copy.textContent = 'Copy';
+  copy.onclick = async () => {
+    try { await navigator.clipboard.writeText(it.answer); copy.textContent = 'Copied!'; }
+    catch { copy.textContent = 'Failed'; }
+    setTimeout(() => { copy.textContent = 'Copy'; }, 1500);
+  };
+
+  const fav = document.createElement('button');
+  fav.className = 'fav-btn' + (it.isFav ? ' active' : '');
+  fav.textContent = it.isFav ? '★ Saved' : '☆ Save';
+  fav.onclick = e => { e.stopPropagation(); toggleFav(it.id); };
+
+  meta.append(sp, fav, copy);
+  body.append(meta);
+  inner.append(body); panel.append(inner);
+  art.append(head, panel);
+
+  head.onclick = () => {
+    const now = !art.classList.contains('open');
+    art.classList.toggle('open', now);
+    head.setAttribute('aria-expanded', String(now));
+    now ? state.open.add(it.id) : state.open.delete(it.id);
+  };
+
+  return art;
+}
+
+/* ---------- url hash ---------- */
+function writeHash() {
+  const p = new URLSearchParams();
+  if (state.query) p.set('q', state.query);
+  if (state.tag) p.set('tag', state.tag);
+  history.replaceState(null, '', p.toString() ? '#' + p : location.pathname + location.search);
+}
+function readHash() {
+  const p = new URLSearchParams(location.hash.slice(1));
+  state.query = p.get('q') || '';
+  state.tag = p.get('tag') || '';
+}
+
+/* ---------- events ---------- */
+let timer;
+els.search.addEventListener('input', e => {
+  clearTimeout(timer);
+  timer = setTimeout(() => { state.query = e.target.value.trim(); render(); writeHash(); }, 150);
+});
+
+document.addEventListener('keydown', e => {
+  const typing = /input|textarea/i.test(document.activeElement.tagName);
+  if (e.key === '/' && !typing) { e.preventDefault(); els.search.focus(); }
+  if (e.key === 'Escape') {
+    if (document.activeElement === els.search) {
+      els.search.value = ''; state.query = ''; render(); writeHash(); els.search.blur();
+    } else if (els.shortcutsModal.open) els.shortcutsModal.close();
+  }
+  if (e.key === '?' && !typing) { e.preventDefault(); els.shortcutsModal.showModal(); }
+});
+
+els.box.addEventListener('click', () => els.box.close());
+els.closeModal.addEventListener('click', () => els.shortcutsModal.close());
+els.helpBtn.addEventListener('click', () => els.shortcutsModal.showModal());
+})();
+-------------------------------------------------------------------json -- data.json
+{
+  "title": "Jimmy's Knowledge Base",
+  "subtitle": "Quick answers, searchable.",
+  "items": [
+    {
+      "question": "What is HTML?",
+      "answer": "HTML is the structure of web pages.",
+      "tags": ["html", "basics"],
+      "updated": "2026-10-04"
+    },
+    {
+      "question": "What is CSS?",
+      "answer": "CSS styles the page.",
+      "tags": ["css", "basics"],
+      "updated": "2026-10-04"
+    },
+    {
+      "question": "What is JavaScript?",
+      "answer": "JavaScript makes pages interactive.",
+      "tags": ["javascript", "basics"],
+      "updated": "2026-10-04"
+    },
+    {
+      "question": "HTML purpose",
+      "answer": "HTML is the structuring of web pages, while CSS is the styling of web pages.",
+      "tags": ["html", "css"],
+      "updated": "2026-10-04",
+      "images": [
+        { "src": "canv4.png", "alt": "Sandy beach with grass under a sky of thin clouds" },
+        { "src": "canv11.png", "alt": "Green cliffs around a small cove opening to the sea" }
+      ]
+    },
+    {
+      "question": "Enablon",
+      "answer": "Contact Enablon for more information.",
+      "updated": "2026-10-04",
+      "images": [
+        {"src": "enablon.png", "alt": "Enablon" }
+      ]
+    },
+    {
+      "question": "BrightSign",
+      "answer": "BrightSign question will go to BrightSign support.",
+      "tags": ["BrightSign"],
+      "updated": "2026-10-04"
+    }
+  ]
+}
